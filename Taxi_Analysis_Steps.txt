@@ -1,0 +1,153 @@
+Step 1: Import the data from Excel to the Power BI
+Step 2: Load the data
+Step 3: Transform the important data type if they are any present in a right condition.
+Step 4: Create table:-
+
+		Date Table =
+			ADDCOLUMNS(
+				CALENDAR(
+					MIN('rideBookings'[Date]),
+					MAX('rideBookings'[Date])
+				),
+				"Year", YEAR([Date]),
+				"Month Number", MONTH([Date]),
+				"Month", FORMAT([Date], "MMM"),
+				"Year Month", FORMAT([Date], "YYYY-MM"),
+				"Quarter", "Q" & FORMAT([Date], "Q"),
+				"Day", DAY([Date]),
+				"Day Name", FORMAT([Date], "DDD"),
+				"Day Number", WEEKDAY([Date], 2),
+				"Week Number", WEEKNUM([Date], 2)
+			)
+Step 4: Create Column:
+		Booking Hour =
+		HOUR('rideBookings'[Time])
+	
+		Time Slot =
+		SWITCH(
+			TRUE(),
+			'rideBookings'[Booking Hour] < 6, "Late Night",
+			'rideBookings'[Booking Hour] < 10, "Morning",
+			'rideBookings'[Booking Hour] < 16, "Afternoon",
+			'rideBookings'[Booking Hour] < 20, "Evening",
+			"Night"
+		)
+	
+	
+		Booking Outcome =
+		SWITCH(
+			'rideBookings'[Booking Status],
+			"Completed", "Successful",
+			"Cancelled by Driver", "Cancelled",
+			"Cancelled by Customer", "Cancelled",
+			"Incomplete", "Incomplete",
+			"No Driver Found", "Unfulfilled",
+			"Other"
+		)
+		
+				Cancellation Type =
+		SWITCH(
+			TRUE(),
+			'rideBookings'[Booking Status] = "Cancelled by Driver", "Driver Cancellation",
+			'rideBookings'[Booking Status] = "Cancelled by Customer", "Customer Cancellation",
+			"No Cancellation"
+		)
+		
+		
+				Revenue per KM =
+		DIVIDE(
+			'rideBookings'[Booking Value],
+			'rideBookings'[Ride Distance],
+			0
+		)
+		
+				Customer Rating Band/Driver Rating =
+		SWITCH(
+			TRUE(),
+			ISBLANK('rideBookings'[Customer Rating]), "Not Rated",
+			'rideBookings'[Customer Rating] < 3.5, "Low",
+			'rideBookings'[Customer Rating] < 4.0, "Average",
+			'rideBookings'[Customer Rating] < 4.5, "Good",
+			"Excellent"
+		)
+		
+		
+		
+"KPI Measures":
+
+	Total Bookings =
+	COUNTROWS('rideBookings')
+	
+	Completed Rides =
+	CALCULATE(
+    [Total Bookings],
+    'rideBookings'[Booking Status] = "Completed"
+)
+
+Completion Rate =
+DIVIDE(
+    [Completed Rides],
+    [Total Bookings],
+    0
+)
+
+Total Revenue =
+CALCULATE(
+    SUM('rideBookings'[Booking Value]),
+    'rideBookings'[Booking Status] = "Completed"
+)
+
+Driver Cancellations/Customer_Cancellation =
+CALCULATE(
+    [Total Bookings],
+    'rideBookings'[Booking Status] = "Cancelled by Driver"
+)
+
+Cancellation Rate =
+DIVIDE(
+    [Driver Cancellations] + [Customer Cancellations],
+    [Total Bookings],
+    0
+)
+
+Total Ride Distance =
+CALCULATE(
+    SUM('rideBookings'[Ride Distance]),
+    'rideBookings'[Booking Status] = "Completed"
+)
+
+Unsuccessful Bookings =
+[Total Bookings] - [Completed Rides]
+
+
+Unsuccessful Booking Rate =
+DIVIDE(
+    [Unsuccessful Bookings],
+    [Total Bookings],
+    0
+)
+
+Previous Month Revenue =
+CALCULATE(
+    [Total Revenue],
+    DATEADD(
+        'Date Table'[Date],
+        -1,
+        MONTH
+    )
+)
+
+
+Revenue MoM % =
+DIVIDE(
+    [Total Revenue] - [Previous Month Revenue],
+    [Previous Month Revenue],
+    0
+)
+
+Revenue by Booking =
+DIVIDE(
+    [Total_Revenue],
+    [Completed_Ride],
+    0
+)
